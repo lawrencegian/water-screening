@@ -1,0 +1,3 @@
+__pycache__/
+prediction_history.csv
+.venv/

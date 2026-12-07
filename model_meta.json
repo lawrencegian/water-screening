@@ -1,0 +1,44 @@
+{
+  "model": "Logistic Regression",
+  "features": [
+    "pH",
+    "TDS_ppm",
+    "Turbidity_NTU",
+    "Temperature_C"
+  ],
+  "positive_class": "Unsafe (needs treatment) = 1",
+  "feature_ranges_train": {
+    "pH": [
+      6.1,
+      9.96
+    ],
+    "TDS_ppm": [
+      28.6,
+      2806.1
+    ],
+    "Turbidity_NTU": [
+      0.0,
+      71.17
+    ],
+    "Temperature_C": [
+      16.56,
+      31.51
+    ]
+  },
+  "tds_rule_threshold_ppm": 203.65,
+  "test_metrics": {
+    "accuracy": 0.9987,
+    "precision_unsafe": 1.0,
+    "recall_unsafe": 0.9982,
+    "f1_unsafe": 0.9991,
+    "recall_safe": 1.0,
+    "roc_auc": 1.0,
+    "confusion": {
+      "TN": 5040,
+      "FP": 0,
+      "FN": 27,
+      "TP": 15093
+    },
+    "cv_f1_unsafe_grouped": 0.9994
+  }
+}

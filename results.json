@@ -1,0 +1,232 @@
+{
+  "split": {
+    "train_rows": 80640,
+    "test_rows": 20160,
+    "test_blocks": [
+      0,
+      9,
+      14,
+      17,
+      22,
+      30,
+      33,
+      35
+    ],
+    "test_unsafe_share": 0.75
+  },
+  "Majority class": {
+    "accuracy": 0.75,
+    "precision_unsafe": 0.75,
+    "recall_unsafe": 1.0,
+    "f1_unsafe": 0.8571,
+    "recall_safe": 0.0,
+    "roc_auc": 0.5,
+    "confusion": {
+      "TN": 0,
+      "FP": 5040,
+      "FN": 0,
+      "TP": 15120
+    }
+  },
+  "TDS threshold rule": {
+    "accuracy": 0.998,
+    "precision_unsafe": 1.0,
+    "recall_unsafe": 0.9974,
+    "f1_unsafe": 0.9987,
+    "recall_safe": 1.0,
+    "roc_auc": 0.9987,
+    "confusion": {
+      "TN": 5040,
+      "FP": 0,
+      "FN": 40,
+      "TP": 15080
+    },
+    "threshold_ppm": 203.65
+  },
+  "Logistic Regression": {
+    "accuracy": 0.9987,
+    "precision_unsafe": 1.0,
+    "recall_unsafe": 0.9982,
+    "f1_unsafe": 0.9991,
+    "recall_safe": 1.0,
+    "roc_auc": 1.0,
+    "confusion": {
+      "TN": 5040,
+      "FP": 0,
+      "FN": 27,
+      "TP": 15093
+    },
+    "cv_f1_unsafe_grouped": 0.9994
+  },
+  "Decision Tree": {
+    "accuracy": 0.9999,
+    "precision_unsafe": 1.0,
+    "recall_unsafe": 0.9999,
+    "f1_unsafe": 0.9999,
+    "recall_safe": 1.0,
+    "roc_auc": 1.0,
+    "confusion": {
+      "TN": 5040,
+      "FP": 0,
+      "FN": 2,
+      "TP": 15118
+    },
+    "cv_f1_unsafe_grouped": 0.9999
+  },
+  "Random Forest": {
+    "accuracy": 0.9999,
+    "precision_unsafe": 1.0,
+    "recall_unsafe": 0.9999,
+    "f1_unsafe": 0.9999,
+    "recall_safe": 1.0,
+    "roc_auc": 1.0,
+    "confusion": {
+      "TN": 5040,
+      "FP": 0,
+      "FN": 2,
+      "TP": 15118
+    },
+    "cv_f1_unsafe_grouped": 1.0
+  },
+  "ablation": {
+    "All 4 features": {
+      "Logistic Regression": {
+        "accuracy": 0.9987,
+        "recall_unsafe": 0.9982,
+        "f1_unsafe": 0.9991
+      },
+      "Random Forest": {
+        "accuracy": 0.9999,
+        "recall_unsafe": 0.9999,
+        "f1_unsafe": 0.9999
+      }
+    },
+    "Without TDS": {
+      "Logistic Regression": {
+        "accuracy": 0.8965,
+        "recall_unsafe": 0.8665,
+        "f1_unsafe": 0.9262
+      },
+      "Random Forest": {
+        "accuracy": 0.9299,
+        "recall_unsafe": 0.9081,
+        "f1_unsafe": 0.9511
+      }
+    },
+    "Without TDS & turbidity": {
+      "Logistic Regression": {
+        "accuracy": 0.7125,
+        "recall_unsafe": 0.6634,
+        "f1_unsafe": 0.7759
+      },
+      "Random Forest": {
+        "accuracy": 0.7526,
+        "recall_unsafe": 0.6818,
+        "f1_unsafe": 0.8052
+      }
+    },
+    "TDS only": {
+      "Logistic Regression": {
+        "accuracy": 0.9891,
+        "recall_unsafe": 0.9854,
+        "f1_unsafe": 0.9927
+      },
+      "Random Forest": {
+        "accuracy": 0.9976,
+        "recall_unsafe": 0.9968,
+        "f1_unsafe": 0.9984
+      }
+    },
+    "Turbidity only": {
+      "Logistic Regression": {
+        "accuracy": 0.8167,
+        "recall_unsafe": 0.7563,
+        "f1_unsafe": 0.8609
+      },
+      "Random Forest": {
+        "accuracy": 0.8217,
+        "recall_unsafe": 0.764,
+        "f1_unsafe": 0.8653
+      }
+    }
+  },
+  "noise_robustness": {
+    "0.0": {
+      "TDS threshold rule": {
+        "accuracy": 0.998,
+        "f1_unsafe": 0.9987
+      },
+      "Logistic Regression": {
+        "accuracy": 0.9987,
+        "f1_unsafe": 0.9991
+      },
+      "Random Forest": {
+        "accuracy": 0.9999,
+        "f1_unsafe": 0.9999
+      }
+    },
+    "0.1": {
+      "TDS threshold rule": {
+        "accuracy": 0.9609,
+        "f1_unsafe": 0.9741
+      },
+      "Logistic Regression": {
+        "accuracy": 0.9931,
+        "f1_unsafe": 0.9954
+      },
+      "Random Forest": {
+        "accuracy": 0.9771,
+        "f1_unsafe": 0.985
+      }
+    },
+    "0.25": {
+      "TDS threshold rule": {
+        "accuracy": 0.8718,
+        "f1_unsafe": 0.9152
+      },
+      "Logistic Regression": {
+        "accuracy": 0.9497,
+        "f1_unsafe": 0.9663
+      },
+      "Random Forest": {
+        "accuracy": 0.9133,
+        "f1_unsafe": 0.9449
+      }
+    },
+    "0.5": {
+      "TDS threshold rule": {
+        "accuracy": 0.7821,
+        "f1_unsafe": 0.8518
+      },
+      "Logistic Regression": {
+        "accuracy": 0.8586,
+        "f1_unsafe": 0.904
+      },
+      "Random Forest": {
+        "accuracy": 0.8452,
+        "f1_unsafe": 0.903
+      }
+    },
+    "1.0": {
+      "TDS threshold rule": {
+        "accuracy": 0.6796,
+        "f1_unsafe": 0.7718
+      },
+      "Logistic Regression": {
+        "accuracy": 0.749,
+        "f1_unsafe": 0.8242
+      },
+      "Random Forest": {
+        "accuracy": 0.7752,
+        "f1_unsafe": 0.8591
+      }
+    }
+  },
+  "selected_model": "Logistic Regression",
+  "rf_feature_importance": {
+    "pH": 0.052,
+    "TDS_ppm": 0.597,
+    "Turbidity_NTU": 0.3313,
+    "Temperature_C": 0.0197
+  }
+}
