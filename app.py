@@ -141,6 +141,31 @@ def validate_upload(df):
     return df.reset_index(drop=True), problems
 
 
+def merge_uploads(named):
+    """named = list of (file name, raw DataFrame). Check each file, skip what can't be
+    used, and combine the rest. Returns (combined DataFrame or None, list of notes)."""
+    parts, notes = [], []
+    for name, raw in named:
+        df, problems = validate_upload(raw)
+        if df is None:
+            notes.append(f"{name} skipped: " + "; ".join(problems))
+            continue
+        notes += [f"{name}: {p}" for p in problems]
+        df.insert(0, "Source_file", name)
+        parts.append(df)
+    if not parts:
+        return None, notes
+    return pd.concat(parts, ignore_index=True), notes
+
+
+def file_summary(res):
+    g = res.groupby("Source_file", sort=False)["Prediction"]
+    return g.agg(Rows="size",
+                 **{"Needs treatment": lambda x: int((x == "Unsafe").sum()),
+                    "Looks safe": lambda x: int((x == "Safe").sum())}
+                 ).reset_index().rename(columns={"Source_file": "Source file"})
+
+
 def history_load():
     if HISTORY_FILE.exists():
         try:
@@ -180,30 +205,34 @@ def _k(x, _):
     return f"{x/1000:g}K" if x >= 1000 else f"{x:g}"
 
 
-def hist_chart(df, col, color, marker=None, unit=""):
-    """Bars = how many readings; pink line = share of them that are Unsafe."""
+def hist_chart(df, col, color, marker=None, unit="", show_share=True):
+    """Bars = how many readings; pink line = share of them that are Unsafe
+    (hidden when show_share is False)."""
     fig, ax = _base()
     counts, edges = np.histogram(df[col], bins=40)
     mid, w = (edges[:-1] + edges[1:]) / 2, edges[1] - edges[0]
     ax.bar(mid, counts, width=w * 0.85, color=color)
     ax.yaxis.set_major_formatter(FuncFormatter(_k))
-    ax2 = ax.twinx()
-    for s in ax2.spines.values():
-        s.set_visible(False)
-    unsafe, _ = np.histogram(df.loc[df["Label"] == "Unsafe", col], bins=edges)
-    share = np.divide(unsafe, counts, out=np.zeros(len(counts)), where=counts > 0) * 100
-    share[counts < 100] = np.nan          # too few readings to trust the share
-    ax2.plot(mid, share, color=PINK, lw=2)
-    ax2.set_ylim(0, 100)
-    ax2.yaxis.set_major_formatter(FuncFormatter(lambda x, _: f"{x:.0f} %"))
-    ax2.tick_params(colors=MUTED, labelsize=8, length=0)
+    if show_share:
+        ax2 = ax.twinx()
+        for s in ax2.spines.values():
+            s.set_visible(False)
+        unsafe, _ = np.histogram(df.loc[df["Label"] == "Unsafe", col], bins=edges)
+        share = np.divide(unsafe, counts, out=np.zeros(len(counts)), where=counts > 0) * 100
+        share[counts < 100] = np.nan          # too few readings to trust the share
+        ax2.plot(mid, share, color=PINK, lw=2)
+        ax2.set_ylim(0, 100)
+        ax2.yaxis.set_major_formatter(FuncFormatter(lambda x, _: f"{x:.0f} %"))
+        ax2.tick_params(colors=MUTED, labelsize=8, length=0)
     if marker is not None:
         ax.axvline(marker, color="#9fd0ff", ls="--", lw=1.6)
         ax.text(marker, ax.get_ylim()[1] * 0.97, f"  Your reading: {marker:g}{unit}",
                 color="#9fd0ff", fontsize=9, va="top", ha="left" if marker < mid.mean() else "right")
-    fig.legend(handles=[Patch(color=color, label="Readings"),
-                        Line2D([0], [0], color=PINK, lw=2, label="Share unsafe")],
-               loc="lower center", ncol=2, frameon=False, labelcolor=MUTED, fontsize=8)
+    handles = [Patch(color=color, label="Readings")]
+    if show_share:
+        handles.append(Line2D([0], [0], color=PINK, lw=2, label="Share unsafe"))
+    fig.legend(handles=handles, loc="lower center", ncol=len(handles), frameon=False,
+               labelcolor=MUTED, fontsize=8)
     fig.tight_layout(rect=(0, 0.08, 1, 1))
     return fig
 
@@ -437,14 +466,22 @@ def tab_check(model, meta, data, pool):
                  "results with a laboratory.", BLUE)
 
     v = last["v"] if last else None
+    unreliable = bool(last) and last["p"] is None
+    vm = None if unreliable else v          # no marker line for unreliable results
     c1, c2 = st.columns(2)
     if data is not None:
         with c1, panel("tds"):
             head("TDS vs share unsafe")
-            show(hist_chart(data, "TDS_ppm", BLUE, v["TDS_ppm"] if v else None, " ppm"))
+            show(hist_chart(data, "TDS_ppm", BLUE, vm["TDS_ppm"] if vm else None, " ppm",
+                           show_share=not unreliable))
+            if unreliable:
+                st.caption("Your reading and the share-unsafe line are hidden because the result is unreliable.")
         with c2, panel("turb"):
             head("Turbidity vs share unsafe")
-            show(hist_chart(data, "Turbidity_NTU", CYAN, v["Turbidity_NTU"] if v else None, " NTU"))
+            show(hist_chart(data, "Turbidity_NTU", CYAN, vm["Turbidity_NTU"] if vm else None, " NTU",
+                           show_share=not unreliable))
+            if unreliable:
+                st.caption("Your reading and the share-unsafe line are hidden because the result is unreliable.")
 
     c1, c2 = st.columns(2)
     with c1, panel("drivers"):
@@ -472,7 +509,7 @@ def tab_csv(model, pool):
     with panel("csv"):
         head("Screen many samples from a CSV")
         st.write(f"Columns needed: **{', '.join(FEATURES)}**. An optional `Label` column "
-                 f"(Safe/Unsafe) lets the app check itself.")
+                 f"(Safe/Unsafe) lets the app check itself. You can upload several files at once.")
         template = pd.DataFrame([DEFAULTS, {"pH": 8.1, "TDS_ppm": 1100.0,
                                              "Turbidity_NTU": 25.0, "Temperature_C": 27.0}])
         a, b = st.columns(2)
@@ -484,28 +521,37 @@ def tab_csv(model, pool):
             b.download_button("Download 50 test samples (with labels)",
                               demo[FEATURES + ["Label"]].to_csv(index=False),
                               "test_samples.csv", "text/csv")
-        up = st.file_uploader("Upload a CSV", type=["csv"])
-    if up is None:
+        ups = st.file_uploader("Upload one or more CSV files", type=["csv"],
+                               accept_multiple_files=True)
+    if not ups:
         return
-    try:
-        raw = pd.read_csv(up)
-    except Exception as e:
-        st.error(f"Could not read that file as a CSV: {e}")
-        return
-    df, problems = validate_upload(raw)
-    for p in problems:
+    named, notes = [], []
+    for up in ups:
+        try:
+            named.append((up.name, pd.read_csv(up)))
+        except Exception as e:
+            notes.append(f"{up.name} skipped: could not be read as a CSV ({e})")
+    df, more = merge_uploads(named)
+    for p in notes + more:
         note(p, PINK)
     if df is None:
         return
     res = predict_table(model, df)
+    n_files = res["Source_file"].nunique()
     n_uns = int((res["Prediction"] == "Unsafe").sum())
     items = [("Samples screened", f"{len(res):,}", BLUE), ("Needs treatment", f"{n_uns:,}", PINK),
              ("Looks safe", f"{len(res) - n_uns:,}", GREEN)]
-    if "Label" in res.columns and res["Label"].isin(["Safe", "Unsafe"]).all():
-        items.append(("Agrees with Label", f"{(res['Label'] == res['Prediction']).mean():.1%}", CYAN))
+    labelled = res[res["Label"].isin(["Safe", "Unsafe"])] if "Label" in res.columns else res.iloc[0:0]
+    if len(labelled):
+        items.append(("Agrees with Label",
+                      f"{(labelled['Label'] == labelled['Prediction']).mean():.1%}", CYAN))
+    else:
+        items.append(("Files used", f"{n_files}", CYAN))
     with panel("csvres"):
-        head("Results")
+        head(f"Results from {n_files} file{'s' if n_files != 1 else ''}")
         kpis(items)
+        if n_files > 1:
+            st.dataframe(file_summary(res))
         st.dataframe(res)
         st.download_button("Download results", res.to_csv(index=False),
                            "screening_results.csv", "text/csv")
@@ -540,7 +586,8 @@ def tab_about(meta, results):
               ("Test rows", f"{sp['test_rows']:,}", GREEN)])
         st.write("Screens whether readings look like treated drinking water or water that needs "
                  "treatment. Data: 100,800 sensor readings from water sources in Kenya (Mendeley "
-                 "Data, DOI 10.17632/575ctg3nnr.1, CC BY 4.0). Testing used whole blocks the model "
+                 "Data, DOI 10.17632/575ctg3nnr.1, CC BY 4.0), collected February to March 2026. "
+                 "Testing used whole blocks the model "
                  "never saw, because neighbouring rows are nearly identical.")
     c1, c2 = st.columns(2)
     with c1, panel("abl"):
